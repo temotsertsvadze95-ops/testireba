@@ -1,0 +1,24 @@
+@import "tailwindcss";
+
+@theme {
+  --color-ink: #14171f;
+  --color-muted: #5a6070;
+  --color-line: #858c9c;
+  --color-accent: #1f49c4;
+  --font-sans: var(--font-schibsted), system-ui, sans-serif;
+}
+
+@layer base {
+  body {
+    @apply bg-white text-ink;
+  }
+  :focus-visible {
+    @apply outline-2 outline-offset-2 outline-accent;
+  }
+}
+
+@layer components {
+  .button {
+    @apply inline-flex h-12 cursor-pointer items-center justify-center bg-accent px-6 font-semibold text-white hover:bg-ink disabled:cursor-wait disabled:opacity-60;
+  }
+}
