@@ -24,63 +24,63 @@ export function Cart() {
     {},
   );
 
-  if (!lines) return <h1 className="text-4xl font-bold tracking-tight">Cart</h1>;
+  if (!lines) return <h1 className="title">Cart</h1>;
 
   if (!lines.length)
     return (
       <div role="status">
-        <h1 className="text-4xl font-bold tracking-tight">
+        <h1 className="title">
           {state.order ? "Demo order complete" : "Your cart is empty"}
         </h1>
         {state.order && (
-          <p className="mt-4 max-w-md text-lg">
+          <p className="mt-6 max-w-md text-lg">
             Total {formatPrice(state.order.total)} for {state.order.email}. This is a demo, so nothing was charged or
             shipped.
           </p>
         )}
-        <Link href="/" className="button mt-8">Browse clothing</Link>
+        <Link href="/" className="button mt-10">Browse clothing</Link>
       </div>
     );
 
   return (
     <>
-      <h1 className="mb-8 text-4xl font-bold tracking-tight">Cart</h1>
-      <div className="grid gap-12 md:grid-cols-[3fr_2fr]">
-        <ul className="divide-y divide-line border-y border-line">
+      <h1 className="title mb-10 sm:mb-14">Cart</h1>
+      <div className="grid items-start gap-12 md:grid-cols-[3fr_2fr] lg:gap-20">
+        <ul className="divide-y divide-hairline border-y border-hairline">
           {lines.map(({ slug, size, quantity }) => {
             const product = getProduct(slug)!;
             return (
-              <li key={slug + size} className="flex gap-4 py-4">
-                <GarmentArt product={product} className="size-24 shrink-0" />
+              <li key={slug + size} className="flex gap-4 py-6 sm:gap-6">
+                <GarmentArt product={product} className="size-24 shrink-0 sm:size-36" />
                 <div className="min-w-0 flex-1">
-                  <Link href={`/products/${slug}`} className="font-semibold hover:underline">{product.name}</Link>
+                  <Link href={`/products/${slug}`} className="link text-lg font-medium not-hover:no-underline">{product.name}</Link>
                   <p className="text-muted">{size}</p>
-                  <div className="mt-1 flex items-center gap-4">
+                  <div className="mt-3 flex items-center gap-4">
                     <select
                       aria-label={`Quantity of ${product.name}, ${size}`}
                       value={quantity}
                       onChange={(e) => setQuantity(slug, size, Number(e.target.value))}
-                      className="h-10 border border-line px-2"
+                      className="h-11 border border-line bg-white px-2"
                     >
                       {Array.from({ length: MAX_QUANTITY }, (_, i) => <option key={i}>{i + 1}</option>)}
                     </select>
                     <button
                       aria-label={`Remove ${product.name}, ${size}`}
                       onClick={() => setQuantity(slug, size, 0)}
-                      className="h-10 cursor-pointer underline"
+                      className="link h-11 cursor-pointer"
                     >
                       Remove
                     </button>
                   </div>
                 </div>
-                <p>{formatPrice(product.price * quantity)}</p>
+                <p className="text-lg">{formatPrice(product.price * quantity)}</p>
               </li>
             );
           })}
         </ul>
 
-        <form action={checkout} className="space-y-4">
-          <h2 className="text-2xl font-bold tracking-tight">Checkout</h2>
+        <form action={checkout} className="space-y-5 bg-panel p-5 sm:p-8">
+          <h2 className="text-2xl tracking-tight">Checkout</h2>
           {fields.map(({ label, ...input }) => (
             <label key={input.name} className="block font-medium">
               {label}
@@ -89,11 +89,11 @@ export function Cart() {
                 required
                 maxLength={200}
                 defaultValue={state.values?.[input.name]}
-                className="mt-1 block h-12 w-full border border-line px-3 font-normal"
+                className="mt-2 block h-12 w-full border border-line bg-white px-3 font-normal"
               />
             </label>
           ))}
-          <p className="flex justify-between pt-2 text-xl font-bold">
+          <p className="flex justify-between pt-3 text-2xl font-medium tracking-tight">
             <span>Total</span>
             <span>{formatPrice(cartTotal(lines))}</span>
           </p>

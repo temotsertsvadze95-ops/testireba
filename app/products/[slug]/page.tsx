@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { ViewTransition } from "react";
 import { AddToCart } from "@/components/add-to-cart";
 import { GarmentArt } from "@/components/garment-art";
 import { formatPrice, getProduct, products } from "@/lib/shop";
@@ -19,13 +20,15 @@ export default async function ProductPage({ params }: PageProps<"/products/[slug
   if (!product) notFound();
 
   return (
-    <div className="grid gap-8 md:grid-cols-2 md:gap-12">
-      <GarmentArt product={product} className="aspect-square w-full" />
-      <div className="max-w-md md:pt-6">
-        <h1 className="text-4xl font-bold tracking-tight">{product.name}</h1>
-        <p className="mt-2 text-xl">{formatPrice(product.price)}</p>
-        <p className="mt-6 text-lg">{product.description}</p>
-        <p className="mt-2 mb-8 text-muted">{product.fabric}</p>
+    <div className="grid md:grid-cols-[3fr_2fr]">
+      <ViewTransition name={`garment-${product.slug}`} share="garment" default="none">
+        <GarmentArt product={product} className="aspect-square w-full md:aspect-auto md:h-[calc(100dvh-4rem)] md:min-h-[36rem]" />
+      </ViewTransition>
+      <div className="w-full max-w-lg px-4 pt-8 sm:px-8 md:self-center md:py-12 lg:px-16">
+        <h1 className="title">{product.name}</h1>
+        <p className="mt-4 text-xl">{formatPrice(product.price)}</p>
+        <p className="mt-10 text-lg text-pretty">{product.description}</p>
+        <p className="mt-2 mb-10 text-muted">{product.fabric}</p>
         <AddToCart slug={product.slug} sizes={product.sizes} />
       </div>
     </div>
