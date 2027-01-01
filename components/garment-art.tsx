@@ -1,4 +1,4 @@
-import type { Garment, Product } from "@/lib/shop";
+import type { Color, Garment } from "@/lib/shop";
 
 // Drawn flat on a 400 x 400 grid. `mirror` repeats a left-hand part on the right.
 type Part = { d: string; mirror?: boolean; dark?: number };
@@ -94,36 +94,17 @@ const drawings: Record<Garment, Drawing> = {
     seams: ["M200 134V206", rib(26, (t) => `M${122 + t * 156} ${105 + 7 * Math.sin(t * Math.PI)}v22`), "M116 134Q116 166 98 186", "M284 134Q284 166 302 186"],
     stitches: ["M84 282Q142 296 194 286", "M316 282Q258 296 206 286"],
   },
-  beanie: {
-    parts: [
-      { d: "M104 242C96 132 146 92 200 92C254 92 304 132 296 242Q200 258 104 242Z" },
-      { d: "M96 226Q200 246 304 226Q308 260 302 296Q200 314 98 296Q92 260 96 226Z", dark: 0.02 },
-    ],
-    folds: ["M98 232Q200 252 302 232", "M150 110C126 150 122 190 124 226", "M252 112C276 150 280 190 276 226"],
-    seams: [
-      rib(19, (t) => `M${106 + t * 188} 236C${100 + t * 200} ${150 - 14 * Math.sin(t * Math.PI)} ${150 + t * 100} 104 ${192 + t * 16} 93`),
-      rib(25, (t) => `M${100 + t * 200} ${229 + 10 * Math.sin(t * Math.PI)}Q${98 + t * 204} 266 ${102 + t * 196} ${297 + 8 * Math.sin(t * Math.PI)}`),
-    ],
-  },
-  tote: {
-    parts: [
-      { d: "M150 186V122C150 50 250 50 250 122V186H238V124C238 66 162 66 162 124V186Z", dark: 0.16 },
-      { d: "M108 172Q200 178 292 172L304 346Q200 356 96 346Z" },
-      { d: "M146 172H160V214H146Z", mirror: true, dark: 0.05 },
-    ],
-    folds: ["M130 190C142 240 122 290 130 346", "M268 190C256 240 276 296 266 346", "M184 200C192 250 180 300 188 348", "M226 210C232 250 222 300 230 346"],
-    seams: [],
-    stitches: ["M109 184Q200 190 291 184", "M148 176H158V212H148ZL158 212M158 176L148 212", "M242 176H252V212H242ZL252 212M252 176L242 212"],
-  },
 };
 
-export function GarmentArt({ product, className = "", bare = false }: { product: Product; className?: string; bare?: boolean }) {
-  const { parts, folds, seams, stitches = [], dots = [] } = drawings[product.garment];
-  const id = `art-${product.garment}`;
+type Props = { garment: Garment; color: Color; className?: string; bare?: boolean };
+
+export function GarmentArt({ garment, color, className = "", bare = false }: Props) {
+  const { parts, folds, seams, stitches = [], dots = [] } = drawings[garment];
+  const id = `art-${garment}`;
   const url = (name: string) => `url(#${id}-${name})`;
 
   return (
-    <svg viewBox="0 0 400 400" aria-hidden className={className} style={bare ? undefined : { background: product.background }}>
+    <svg viewBox="0 0 400 400" aria-hidden className={className} style={bare ? undefined : { background: color.background }}>
       <defs>
         <linearGradient id={`${id}-light`} x1="0" y1="0" x2="1" y2="0.5">
           <stop offset="0" stopColor="#fff" stopOpacity="0.14" />
@@ -158,7 +139,7 @@ export function GarmentArt({ product, className = "", bare = false }: { product:
       {parts.map(({ d, mirror, dark = 0 }) =>
         [undefined, ...(mirror ? [flip] : [])].map((transform) => (
           <g key={d + transform} transform={transform} strokeLinejoin="round">
-            <path d={d} fill={product.color} />
+            <path d={d} fill={color.hex} />
             <path d={d} fill={dark < 0 ? "#fff" : "#000"} fillOpacity={Math.abs(dark)} />
             <path d={d} fill={url("light")} stroke="#000" strokeOpacity="0.2" strokeWidth="0.8" />
           </g>
@@ -186,9 +167,9 @@ export function GarmentArt({ product, className = "", bare = false }: { product:
           <path d={`M${cx - 1.2} ${cy}h.1M${cx + 1.2} ${cy}h.1`} stroke="#333" strokeWidth="1.1" strokeLinecap="round" />
         </g>
       ))}
-      {(product.garment === "hoodie" || product.garment === "shorts") && (
+      {(garment === "hoodie" || garment === "shorts") && (
         <g fill="none" strokeLinecap="round" strokeWidth="3.6">
-          {(product.garment === "hoodie"
+          {(garment === "hoodie"
             ? ["M186 124C182 150 188 172 184 196", "M214 124C219 148 212 166 216 188"]
             : ["M195 124C184 146 190 162 184 184", "M205 124C216 144 209 158 215 176"]
           ).map((d) => (

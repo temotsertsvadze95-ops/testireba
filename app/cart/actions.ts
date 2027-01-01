@@ -1,6 +1,8 @@
 "use server";
 
-import { cartTotal, parseCart } from "@/lib/shop";
+import { getUser } from "@/lib/auth";
+import { readProducts } from "@/lib/products";
+import { cartTotal, findItem, parseCart } from "@/lib/shop";
 
 export type CheckoutState = {
   error?: string;
@@ -8,15 +10,24 @@ export type CheckoutState = {
   order?: { email: string; total: number };
 };
 
-// shortcut: orders are validated but not saved or charged, connect a payment provider and database before selling
+// shortcut: orders are validated but not saved or charged, and stock stays the same, add both before selling
 export async function placeOrder(cart: string, formData: FormData): Promise<CheckoutState> {
   const field = (name: string) => String(formData.get(name) ?? "").trim().slice(0, 200);
-  const values = { name: field("name"), email: field("email"), address: field("address") };
+  const values = { name: field("name"), address: field("address") };
+
+  const user = await getUser();
+  if (!user) return { values, error: "შეკვეთისთვის შედით ანგარიშში." };
 
   const lines = parseCart(cart);
-  if (!lines.length) return { values, error: "Your cart is empty." };
-  if (!values.name || !values.address) return { values, error: "Enter your name and address." };
-  if (!/^\S+@\S+\.\S+$/.test(values.email)) return { values, error: "Enter a valid email address." };
+  if (!lines.length) return { values, error: "თქვენი კალათა ცარიელია." };
+  if (!values.name || !values.address) return { values, error: "შეიყვანეთ სახელი და მისამართი." };
 
-  return { order: { email: values.email, total: cartTotal(lines) } };
+  const products = await readProducts();
+  for (const line of lines) {
+    const { product, max } = findItem(line, products);
+    if (!product || !max) return { values, error: `${product?.name ?? "ერთ-ერთი პროდუქტი"} აღარ არის მარაგში. წაშალეთ კალათიდან.` };
+    if (line.quantity > max) return { values, error: `${product.name}, ${line.size}: შეგიძლიათ შეუკვეთოთ მაქსიმუმ ${max}.` };
+  }
+
+  return { order: { email: user.email, total: cartTotal(lines, products) } };
 }

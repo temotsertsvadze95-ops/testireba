@@ -1,7 +1,7 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
-import { parseCart, type CartLine } from "./shop";
+import { itemKey, parseCart, type CartItem, type CartLine } from "./shop";
 
 const KEY = "cart";
 const CHANGE = "cart-change";
@@ -28,13 +28,18 @@ export function useCart() {
   return json === null ? null : parseCart(json);
 }
 
-export const addToCart = (slug: string, size: string) =>
-  write(parseCart(JSON.stringify([...parseCart(read()), { slug, size, quantity: 1 }])));
+/** False when the cart already holds `max` of this item. */
+export function addToCart(item: CartItem, max: number) {
+  const lines = parseCart(read());
+  if ((lines.find((l) => itemKey(l) === itemKey(item))?.quantity ?? 0) >= max) return false;
+  write(parseCart(JSON.stringify([...lines, { ...item, quantity: 1 }])));
+  return true;
+}
 
-export const setQuantity = (slug: string, size: string, quantity: number) =>
+export const setQuantity = (item: CartItem, quantity: number) =>
   write(
     parseCart(read())
-      .map((l) => (l.slug === slug && l.size === size ? { ...l, quantity } : l))
+      .map((l) => (itemKey(l) === itemKey(item) ? { ...l, quantity } : l))
       .filter((l) => l.quantity > 0),
   );
 

@@ -7,7 +7,7 @@
   --color-hairline: #dfe2e8;
   --color-panel: #f1f3f6;
   --color-accent: #1f49c4;
-  --font-sans: var(--font-schibsted), system-ui, sans-serif;
+  --font-sans: var(--font-schibsted), var(--font-georgian), system-ui, sans-serif;
   --ease-settle: cubic-bezier(0.16, 1, 0.3, 1);
 }
 
@@ -35,7 +35,7 @@
     @apply mx-auto max-w-[100rem] px-4 sm:px-8;
   }
   .title {
-    @apply text-4xl leading-none tracking-[-0.035em] sm:text-6xl;
+    @apply text-3xl leading-tight tracking-[-0.02em] xl:text-5xl;
   }
   .button {
     @apply inline-flex h-14 cursor-pointer items-center justify-center bg-ink px-8 font-medium text-white transition-colors duration-200 hover:bg-accent disabled:cursor-wait disabled:opacity-60;
