@@ -1,33 +1,37 @@
 "use server";
 
+import { updateTag } from "next/cache";
 import { getUser } from "@/lib/auth";
-import { readProducts } from "@/lib/products";
-import { cartTotal, findItem, parseCart } from "@/lib/shop";
+import { client } from "@/lib/db";
+import { createOrder, OrderError } from "@/lib/orders";
+import { canPay, PAYMENT_OFF } from "@/lib/payment";
+import { parseCart } from "@/lib/shop";
+import { zones } from "@/lib/zones";
 
-export type CheckoutState = {
-  error?: string;
-  values?: Record<string, string>;
-  order?: { email: string; total: number };
-};
+export type CheckoutState = { error?: string; values?: Record<string, string>; number?: string };
 
-// shortcut: orders are validated but not saved or charged, and stock stays the same, add both before selling
+/** Saves the order and holds its stock. The customer pays on the order page. */
 export async function placeOrder(cart: string, formData: FormData): Promise<CheckoutState> {
   const field = (name: string) => String(formData.get(name) ?? "").trim().slice(0, 200);
-  const values = { name: field("name"), address: field("address") };
+  const values = { name: field("name"), phone: field("phone"), zone: field("zone"), address: field("address") };
 
+  if (!canPay) return { values, error: PAYMENT_OFF };
   const user = await getUser();
   if (!user) return { values, error: "შეკვეთისთვის შედით ანგარიშში." };
 
-  const lines = parseCart(cart);
+  const lines = parseCart(String(cart));
+  const zone = zones.find((z) => z.id === values.zone);
   if (!lines.length) return { values, error: "თქვენი კალათა ცარიელია." };
   if (!values.name || !values.address) return { values, error: "შეიყვანეთ სახელი და მისამართი." };
+  if (!/^\+?[\d\s()-]{9,20}$/.test(values.phone)) return { values, error: "შეიყვანეთ სწორი ტელეფონის ნომერი." };
+  if (!zone) return { values, error: "აირჩიეთ მიწოდების ადგილი." };
 
-  const products = await readProducts();
-  for (const line of lines) {
-    const { product, max } = findItem(line, products);
-    if (!product || !max) return { values, error: `${product?.name ?? "ერთ-ერთი პროდუქტი"} აღარ არის მარაგში. წაშალეთ კალათიდან.` };
-    if (line.quantity > max) return { values, error: `${product.name}, ${line.size}: შეგიძლიათ შეუკვეთოთ მაქსიმუმ ${max}.` };
+  try {
+    const order = await createOrder(client, { ...values, zone: zone.id, userId: user.id, email: user.email }, lines);
+    updateTag("products");
+    return { number: order.number };
+  } catch (error) {
+    if (error instanceof OrderError) return { values, error: error.message };
+    throw error;
   }
-
-  return { order: { email: user.email, total: cartTotal(lines, products) } };
 }

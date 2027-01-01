@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useState, ViewTransition, type ReactNode } from "react";
-import { GarmentArt } from "@/components/garment-art";
+import { ProductPicture } from "@/components/product-picture";
 import { addToCart } from "@/lib/cart";
 import { findItem, type Product } from "@/lib/shop";
 
@@ -17,11 +17,25 @@ export function ProductView({ product, children }: { product: Product; children:
   return (
     <div className="grid md:grid-cols-[3fr_2fr]">
       <ViewTransition name={`garment-${product.slug}`} share="garment" default="none">
-        <GarmentArt
-          garment={product.garment}
-          color={color}
-          className="aspect-square w-full transition-colors duration-300 md:aspect-auto md:h-[calc(100dvh-4rem)] md:min-h-[42rem]"
-        />
+        {/* Several photos scroll sideways. */}
+        <div
+          key={color.id}
+          role={color.photos.length > 1 ? "region" : undefined}
+          aria-label={color.photos.length > 1 ? "ფოტოები" : undefined}
+          tabIndex={color.photos.length > 1 ? 0 : undefined}
+          className="flex aspect-square w-full snap-x snap-mandatory overflow-x-auto md:aspect-auto md:h-[calc(100dvh-4rem)] md:min-h-[42rem]"
+        >
+          {(color.photos.length ? color.photos : [undefined]).map((photo, i) => (
+            <ProductPicture
+              key={photo ?? color.id}
+              product={product}
+              color={color}
+              photo={photo}
+              alt={`${product.name}, ${color.name}${i ? `, ${i + 1}` : ""}`}
+              className={`h-full shrink-0 snap-start ${color.photos.length > 1 ? "w-[88%]" : "w-full"}`}
+            />
+          ))}
+        </div>
       </ViewTransition>
       <div className="w-full max-w-lg px-4 pt-8 sm:px-8 md:self-center md:py-12 lg:px-16">
         {children}

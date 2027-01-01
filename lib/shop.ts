@@ -5,13 +5,22 @@ export const categories = [
   { id: "bottoms", name: "შარვლები" },
 ] as const;
 
-export type Garment = "tee" | "shirt" | "hoodie" | "jacket" | "trousers" | "shorts";
+export const garments = [
+  { id: "tee", name: "მაისური" },
+  { id: "shirt", name: "პერანგი" },
+  { id: "hoodie", name: "ჰუდი" },
+  { id: "jacket", name: "ქურთუკი" },
+  { id: "trousers", name: "შარვალი" },
+  { id: "shorts", name: "შორტი" },
+] as const;
+
+export type Garment = (typeof garments)[number]["id"];
 
 export type Color = {
   id: string;
   name: string;
   hex: string;
-  background: string;
+  photos: string[]; // ids in the photos collection; without any, a drawing is shown
   stock: Record<string, number>; // by size
 };
 
@@ -26,12 +35,19 @@ export type Product = {
   colors: Color[]; // the first one is shown in the catalog
 };
 
+/** The color behind a picture: a soft tint of the garment. */
+export const backdrop = (color: Color) => `color-mix(in oklab, ${color.hex} 35%, #c3cad6)`;
+
 // Written by hand because some browsers have no Georgian number data and would show "GEL 249".
 export const formatPrice = (tetri: number) =>
   (tetri / 100)
     .toFixed(tetri % 100 ? 2 : 0)
     .replace(".", ",")
     .replace(/\B(?=(\d{3})+(?!\d))/g, "\u00a0") + "\u00a0₾";
+
+/** Date and time in Tbilisi. For server pages only, because some browsers have no Georgian date names. */
+export const formatDate = (date: Date) =>
+  date.toLocaleString("ka-GE", { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Tbilisi" });
 
 const MAX_QUANTITY = 10;
 

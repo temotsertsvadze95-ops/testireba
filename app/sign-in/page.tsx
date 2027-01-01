@@ -12,15 +12,15 @@ export const instant = false;
 
 export default async function SignInPage({ searchParams }: PageProps<"/sign-in">) {
   // Only known pages, so a crafted link cannot send people to another site.
-  const fromCart = (await searchParams).next === "/cart";
-  const next = fromCart ? "/cart" : "/account";
+  const { next: asked } = await searchParams;
+  const next = ["/cart", "/admin"].find((path) => path === asked) ?? "/account";
   if (await getUser()) redirect(next);
 
   return (
     <AuthPage title="შესვლა">
       <AuthForm mode="sign-in" next={next} />
       <p className="flex flex-wrap justify-between gap-4">
-        <Link href={`/register${fromCart ? "?next=/cart" : ""}`} className="link">ანგარიშის შექმნა</Link>
+        <Link href={`/register?next=${next}`} className="link">ანგარიშის შექმნა</Link>
         <Link href="/forgot-password" className="link">პაროლი დამავიწყდა</Link>
       </p>
     </AuthPage>

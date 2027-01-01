@@ -1,6 +1,9 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { getUser } from "@/lib/auth";
+import { client } from "@/lib/db";
+import { getDelivery } from "@/lib/orders";
+import { canPay, PAYMENT_OFF } from "@/lib/payment";
 import { getProducts } from "@/lib/products";
 import { Cart } from "./cart";
 
@@ -18,5 +21,13 @@ export default function CartPage() {
 
 async function CartWithData() {
   const [products, user] = await Promise.all([getProducts(), getUser()]);
-  return <Cart products={products} user={user} />;
+  const delivery = await getDelivery(client);
+  return (
+    <Cart
+      products={products}
+      user={user && { name: user.name, email: user.email }}
+      delivery={delivery}
+      closed={canPay ? undefined : PAYMENT_OFF}
+    />
+  );
 }

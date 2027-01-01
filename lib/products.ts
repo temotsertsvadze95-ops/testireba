@@ -1,20 +1,19 @@
 import "server-only";
 import { cacheLife, cacheTag } from "next/cache";
-import { db } from "./db";
+import { client } from "./db";
+import { productsIn, releaseExpired } from "./orders";
 import type { Product } from "./shop";
-
-const collection = db.collection<Product>("products");
 
 // shortcut: every page reads the whole catalog, add paging and per-product queries above a few hundred products
 export async function getProducts(): Promise<Product[]> {
   "use cache";
   cacheLife("minutes");
   cacheTag("products");
-  return readProducts();
+  // Here because it runs about once a minute while the shop has visitors, which needs no scheduler.
+  await releaseExpired(client);
+  return productsIn(client)
+    .find({ hidden: { $ne: true } }, { projection: { _id: 0, rev: 0, hidden: 0 }, sort: { _id: 1 } })
+    .toArray();
 }
-
-/** Skips the cache. Use it where current price and stock matter, such as checkout. */
-export const readProducts = (): Promise<Product[]> =>
-  collection.find({}, { projection: { _id: 0 }, sort: { _id: 1 } }).toArray();
 
 export const getProduct = async (slug: string) => (await getProducts()).find((p) => p.slug === slug);

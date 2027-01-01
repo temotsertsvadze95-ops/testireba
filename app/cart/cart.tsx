@@ -1,43 +1,50 @@
 "use client";
 
 import Link from "next/link";
-import { useActionState } from "react";
+import { useRouter } from "next/navigation";
+import { useActionState, useState } from "react";
 import { Field } from "@/components/field";
-import { GarmentArt } from "@/components/garment-art";
+import { ProductPicture } from "@/components/product-picture";
 import { clearCart, setQuantity, useCart } from "@/lib/cart";
+import { zones, type Delivery } from "@/lib/zones";
 import { cartTotal, findItem, formatPrice, itemKey, type Product } from "@/lib/shop";
 import { placeOrder, type CheckoutState } from "./actions";
 
-type Props = { products: Product[]; user: { name: string; email: string } | null };
+type Props = {
+  products: Product[];
+  user: { name: string; email: string } | null;
+  delivery: Delivery | null;
+  /** Why orders are closed right now, if they are. */
+  closed?: string;
+};
 
-export function Cart({ products, user }: Props) {
+export function Cart({ products, user, delivery, closed }: Props) {
   const lines = useCart();
+  const router = useRouter();
+  const [zone, setZone] = useState<(typeof zones)[number]["id"]>();
   const [state, checkout, pending] = useActionState(
     async (_: CheckoutState, formData: FormData) => {
       const result = await placeOrder(JSON.stringify(lines), formData);
-      if (result.order) clearCart();
+      if (result.number) {
+        router.push(`/orders/${result.number}`);
+        clearCart();
+      }
       return result;
     },
     {},
   );
 
-  if (!lines) return <h1 className="title">კალათა</h1>;
+  if (!lines || state.number) return <h1 className="title">კალათა</h1>;
 
   if (!lines.length)
     return (
-      <div role="status">
-        <h1 className="title">
-          {state.order ? "სატესტო შეკვეთა მიღებულია" : "თქვენი კალათა ცარიელია"}
-        </h1>
-        {state.order && (
-          <p className="mt-6 max-w-md text-lg">
-            ჯამი: {formatPrice(state.order.total)}. ელფოსტა: {state.order.email}. ეს სატესტო შეკვეთაა: თანხა არ ჩამოჭრილა და
-            არაფერი გაიგზავნება.
-          </p>
-        )}
+      <>
+        <h1 className="title">თქვენი კალათა ცარიელია</h1>
         <Link href="/" className="button mt-10">ტანსაცმლის ნახვა</Link>
-      </div>
+      </>
     );
+
+  const fee = zone && delivery?.[zone];
 
   return (
     <>
@@ -51,7 +58,7 @@ export function Cart({ products, user }: Props) {
             return (
               <li key={itemKey(line)} className="flex gap-4 py-6 sm:gap-6">
                 {product && color ? (
-                  <GarmentArt garment={product.garment} color={color} className="size-24 shrink-0 sm:size-36" />
+                  <ProductPicture product={product} color={color} className="size-24 shrink-0 sm:size-36" />
                 ) : (
                   <div className="size-24 shrink-0 bg-panel sm:size-36" />
                 )}
@@ -91,22 +98,41 @@ export function Cart({ products, user }: Props) {
 
         <form action={checkout} className="space-y-5 bg-panel p-5 sm:p-8">
           <h2 className="text-2xl tracking-tight">შეკვეთის გაფორმება</h2>
-          {user && (
+          {user && !closed && (
             <>
               <p className="break-words text-muted">{user.email}</p>
               <Field label="სახელი და გვარი" name="name" autoComplete="name" defaultValue={state.values?.name ?? user.name} />
+              <Field label="ტელეფონი" name="phone" type="tel" autoComplete="tel" maxLength={20} defaultValue={state.values?.phone} />
+              <fieldset>
+                <legend className="font-medium">მიწოდება</legend>
+                <div className="mt-2 grid grid-cols-2 gap-2">
+                  {/* defaultChecked, because React resets the form after each submit and would clear `checked`. */}
+                  {zones.map(({ id, name }) => (
+                    <label
+                      key={id}
+                      className="cursor-pointer border border-line bg-white px-3 py-2.5 has-checked:border-ink has-checked:bg-ink has-checked:text-white has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-accent"
+                    >
+                      <input type="radio" name="zone" value={id} required defaultChecked={zone === id} onChange={() => setZone(id)} className="sr-only" />
+                      {name}
+                      {delivery && <span className="block">{formatPrice(delivery[id])}</span>}
+                    </label>
+                  ))}
+                </div>
+              </fieldset>
               <Field label="მიწოდების მისამართი" name="address" autoComplete="street-address" defaultValue={state.values?.address} />
             </>
           )}
           <p className="flex justify-between pt-3 text-2xl font-medium tracking-tight">
             <span>ჯამი</span>
-            <span>{formatPrice(cartTotal(lines, products))}</span>
+            <span>{formatPrice(cartTotal(lines, products) + (fee || 0))}</span>
           </p>
-          {user ? (
+          {closed ? (
+            <p>{closed}</p>
+          ) : user ? (
             <>
+              {fee === undefined && <p className="text-muted">მიწოდების ფასი დაემატება ადგილის არჩევის შემდეგ.</p>}
               <p role="alert" className="text-red-700">{state.error}</p>
-              <button disabled={pending} className="button w-full">{pending ? "იგზავნება…" : "სატესტო შეკვეთა"}</button>
-              <p className="text-muted">ეს სატესტო შეკვეთაა. თანხა არ ჩამოიჭრება.</p>
+              <button disabled={pending} className="button w-full">{pending ? "იგზავნება…" : "გადახდაზე გადასვლა"}</button>
             </>
           ) : (
             <>

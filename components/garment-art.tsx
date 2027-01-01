@@ -1,4 +1,4 @@
-import type { Color, Garment } from "@/lib/shop";
+import { backdrop, type Color, type Garment } from "@/lib/shop";
 
 // Drawn flat on a 400 x 400 grid. `mirror` repeats a left-hand part on the right.
 type Part = { d: string; mirror?: boolean; dark?: number };
@@ -104,7 +104,7 @@ export function GarmentArt({ garment, color, className = "", bare = false }: Pro
   const url = (name: string) => `url(#${id}-${name})`;
 
   return (
-    <svg viewBox="0 0 400 400" aria-hidden className={className} style={bare ? undefined : { background: color.background }}>
+    <svg viewBox="0 0 400 400" aria-hidden className={className} style={bare ? undefined : { background: backdrop(color) }}>
       <defs>
         <linearGradient id={`${id}-light`} x1="0" y1="0" x2="1" y2="0.5">
           <stop offset="0" stopColor="#fff" stopOpacity="0.14" />

@@ -5,6 +5,7 @@
   "scripts": {
     "dev": "next dev",
     "dev:local": "node scripts/dev-local.mjs",
+    "make-admin": "node --env-file=.env.local scripts/make-admin.mjs",
     "build": "next build",
     "start": "next start",
     "lint": "eslint",

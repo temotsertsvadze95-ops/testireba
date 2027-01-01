@@ -1,8 +1,8 @@
 import Link from "next/link";
 import { Suspense, ViewTransition } from "react";
-import { GarmentArt } from "@/components/garment-art";
+import { ProductPicture } from "@/components/product-picture";
 import { getProducts } from "@/lib/products";
-import { categories, formatPrice, type Product } from "@/lib/shop";
+import { backdrop, categories, formatPrice, type Product } from "@/lib/shop";
 
 export default async function Home({ searchParams }: PageProps<"/">) {
   const products = await getProducts();
@@ -20,13 +20,16 @@ export default async function Home({ searchParams }: PageProps<"/">) {
     <>
       <section
         className="relative flex min-h-[calc(100svh-7rem)] flex-col overflow-hidden md:min-h-[min(46rem,calc(100svh-8rem))]"
-        style={{ background: featured.colors[0].background }}
+        style={{ background: backdrop(featured.colors[0]) }}
       >
-        <GarmentArt
-          garment={featured.garment}
-          color={featured.colors[0]}
+        <ProductPicture
+          product={featured}
           bare
-          className="settle -mb-10 w-[min(110vw,56svh)] shrink-0 self-center md:absolute md:top-1/2 md:right-[2vw] md:mb-0 md:w-[min(56vw,54rem)] md:-translate-y-1/2"
+          className={
+            featured.colors[0].photos.length
+              ? "mb-8 h-[52svh] w-full md:absolute md:inset-y-0 md:right-0 md:mb-0 md:h-full md:w-1/2"
+              : "settle -mb-10 w-[min(110vw,56svh)] shrink-0 self-center md:absolute md:top-1/2 md:right-[2vw] md:mb-0 md:w-[min(56vw,54rem)] md:-translate-y-1/2"
+          }
         />
         <div className="page relative mt-auto w-full pb-8 md:pb-12">
           <h1 className="max-w-[12ch] text-[clamp(2.25rem,5.2vw,4.75rem)] leading-[1.08] tracking-[-0.03em]">
@@ -74,10 +77,9 @@ function Catalog({ products, category }: { products: Product[]; category?: strin
           <li key={p.slug}>
             <Link href={`/products/${p.slug}`} className="group block">
               <ViewTransition name={`garment-${p.slug}`} share="garment" default="none">
-                <div className="overflow-hidden" style={{ background: p.colors[0].background }}>
-                  <GarmentArt
-                    garment={p.garment}
-                    color={p.colors[0]}
+                <div className="overflow-hidden" style={{ background: backdrop(p.colors[0]) }}>
+                  <ProductPicture
+                    product={p}
                     bare
                     className="aspect-[4/5] w-full transition-transform duration-700 ease-settle group-hover:scale-106 motion-reduce:transition-none"
                   />
