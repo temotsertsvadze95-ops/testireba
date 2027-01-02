@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { io } from "next/cache";
 import { Suspense } from "react";
 import { getUser } from "@/lib/auth";
 import { client } from "@/lib/db";
@@ -21,6 +22,7 @@ export default function CartPage() {
 
 async function CartWithData() {
   const [products, user] = await Promise.all([getProducts(), getUser()]);
+  await io(); // Delivery prices are read on every visit, never while Next.js prepares the page in advance.
   const delivery = await getDelivery(client);
   return (
     <Cart
