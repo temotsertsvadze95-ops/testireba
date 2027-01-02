@@ -4,6 +4,7 @@ import { mongodbAdapter } from "better-auth/adapters/mongodb";
 import { headers } from "next/headers";
 import { after } from "next/server";
 import { cache } from "react";
+import { ensureConnected } from "./connect";
 import { client, db } from "./db";
 import { sendEmail } from "./email";
 import { MIN_PASSWORD } from "./shop";
@@ -29,7 +30,9 @@ export const auth = betterAuth({
 
 /** The signed-in customer, or null. Read once per request. */
 export const getUser = cache(async () => {
-  const session = await auth.api.getSession({ headers: await headers() });
+  const requestHeaders = await headers();
+  await ensureConnected(client);
+  const session = await auth.api.getSession({ headers: requestHeaders });
   if (!session) return null;
   const { id, name, email, role } = session.user;
   return { id, name, email, isAdmin: role === "admin" };
